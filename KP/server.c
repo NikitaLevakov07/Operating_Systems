@@ -47,36 +47,50 @@ void send_msg(int sock, const char *msg) {
 
 void place_ships(int board[BOARD_SIZE][BOARD_SIZE]) {
     memset(board, 0, sizeof(int) * BOARD_SIZE * BOARD_SIZE);
-    int sizes[] = {4, 3, 3, 2, 2, 2, 1, 1, 1, 1};
+
+    int ships[NUM_SHIPS] = {4, 3, 3, 2, 2, 2, 1, 1, 1, 1};
     int ship_id = 1;
 
-    for (int i = 0; i < NUM_SHIPS; i++) {
+    for (int s = 0; s < NUM_SHIPS; s++) {
         int placed = 0;
-        while (!placed) {
-            int r = rand() % BOARD_SIZE;
-            int c = rand() % BOARD_SIZE;
-            int dir = rand() % 2;
-            int valid = 1;
 
-            for (int j = 0; j < sizes[i]; j++) {
-                int nr = r + (dir == 0 ? j : 0);
-                int nc = c + (dir == 1 ? j : 0);
-                if (nr >= BOARD_SIZE || nc >= BOARD_SIZE || board[nr][nc] != 0) {
-                    valid = 0;
+        while (!placed) {
+            int x = rand() % BOARD_SIZE;
+            int y = rand() % BOARD_SIZE;
+            int dir = rand() % 2;
+            int invalid = 1;
+
+            for (int k = 0; k < ships[s]; k++) {
+                int nx = x + (dir == 0 ? k : 0);
+                int ny = y + (dir == 1 ? k : 0);
+
+                if (nx >= BOARD_SIZE || ny >= BOARD_SIZE) {
+                    invalid = 0;
                     break;
                 }
+
+                for (int i = nx - 1; i <= nx + 1; i++) {
+                    for (int j = ny - 1; j <= ny + 1; j++) {
+                        if (i >= 0 && i < BOARD_SIZE && j >= 0 && j < BOARD_SIZE &&  board[i][j] != 0) 
+                            invalid = 0;
+                    }
+                }
+
+                if (!invalid) 
+                    break;
             }
 
-            if (valid) {
-                for (int j = 0; j < sizes[i]; j++) {
-                    int nr = r + (dir == 0 ? j : 0);
-                    int nc = c + (dir == 1 ? j : 0);
-                    board[nr][nc] = ship_id;
+            if (invalid) {
+                for (int k = 0; k < ships[s]; k++) {
+                    int nx = x + (dir == 0 ? k : 0);
+                    int ny = y + (dir == 1 ? k : 0);
+                    board[nx][ny] = ship_id;
                 }
+
                 placed = 1;
+                ship_id++;
             }
         }
-        ship_id++;
     }
 }
 
@@ -105,7 +119,8 @@ void load_stats(void) {
 
 void save_stats(void) {
     int fd = open("stats.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd == -1) return;
+    if (fd == -1) 
+        return;
 
     char buf[4096];
     int offset = 0;
