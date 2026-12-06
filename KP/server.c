@@ -45,6 +45,39 @@ void send_msg(int sock, const char *msg) {
     send(sock, msg, strlen(msg), 0);
 }
 
+void send_board(int board_idx, int receiver_idx, int show_ships, const char *title) {
+    char msg[512];
+
+    int offset = snprintf(msg, sizeof(msg),
+        "%s\n    0 1 2 3 4 5 6 7 8 9\n", title);
+
+    for (int i = 0; i < BOARD_SIZE; i++) {
+        offset += snprintf(msg + offset, sizeof(msg) - offset,
+                           "%d |", i);
+
+        for (int j = 0; j < BOARD_SIZE; j++) {
+            int cell = clients[board_idx].board[i][j];
+            char symbol;
+
+            if (cell == -1)
+                symbol = 'X';
+            else if (cell == -2)
+                symbol = 'O';
+            else if (cell > 0 && show_ships)
+                symbol = 'S';
+            else
+                symbol = '.';
+
+            offset += snprintf(msg + offset, sizeof(msg) - offset,
+                               " %c", symbol);
+        }
+
+        offset += snprintf(msg + offset, sizeof(msg) - offset, "\n");
+    }
+
+    send_msg(clients[receiver_idx].socket, msg);
+}
+
 void place_ships(int board[BOARD_SIZE][BOARD_SIZE]) {
     memset(board, 0, sizeof(int) * BOARD_SIZE * BOARD_SIZE);
 
@@ -350,6 +383,42 @@ void* handle_client(void* arg) {
                     }
                 }
             }
+        
+        } else if (strcmp(command, "MYBOARD") == 0) {
+            int g = -1;
+
+            for (int i = 0; i < MAX_GAMES; i++) {
+                if (games[i].active &&
+                    (games[i].player1 == idx || games[i].player2 == idx)) {
+                    g = i;
+                    break;
+                }
+            }
+
+            if (g == -1 || games[g].player2 == -1) {
+                send_msg(client_socket, "GAME NOT STARTED\n");
+            } else {
+                send_board(idx, idx, 1, "YOUR BOARD");
+            }
+
+        } else if (strcmp(command, "ENEMYBOARD") == 0) {
+            int g = -1;
+
+            for (int i = 0; i < MAX_GAMES; i++) {
+                if (games[i].active &&
+                    (games[i].player1 == idx || games[i].player2 == idx)) {
+                    g = i;
+                    break;
+                }
+            }
+
+            if (g == -1 || games[g].player2 == -1) {
+                send_msg(client_socket, "GAME NOT STARTED\n");
+            } else {
+                int opponent = (games[g].player1 == idx) ? games[g].player2 : games[g].player1;
+                send_board(opponent, idx, 0, "ENEMY BOARD");
+            }
+                
         } else if (strcmp(command, "STATS") == 0) {
             char stats[128];
             snprintf(stats, sizeof(stats), "STATS %d %d\n", clients[idx].wins, clients[idx].losses);

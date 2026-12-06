@@ -86,6 +86,8 @@ int main() {
     print_str("  LIST          - show available games\n");
     print_str("  JOIN <name>   - join game\n");
     print_str("  SHOT <x> <y>  - make a shot\n");
+    print_str("  MYBOARD       - show your board\n");
+    print_str("  ENEMYBOARD    - show enemy board\n");
     print_str("  STATS         - show statistics\n");
     print_str("  QUIT          - exit\n");
 
