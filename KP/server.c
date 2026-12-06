@@ -362,6 +362,27 @@ void* handle_client(void* arg) {
                                     remaining++;
 
                         if (!ship_alive) {
+                            for (int i = 0; i < BOARD_SIZE; i++) {
+                                for (int j = 0; j < BOARD_SIZE; j++) {
+                                    if (clients[opponent].board[i][j] == -1) {
+                                        for (int dx = -1; dx <= 1; dx++) {
+                                            for (int dy = -1; dy <= 1; dy++) {
+
+                                                int nx = i + dx;
+                                                int ny = j + dy;
+
+                                                if (nx >= 0 && nx < BOARD_SIZE &&
+                                                    ny >= 0 && ny < BOARD_SIZE) {
+
+                                                    if (clients[opponent].board[nx][ny] == 0) {
+                                                        clients[opponent].board[nx][ny] = -2;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             send_msg(client_socket, "KILL\n");
                             send_msg(clients[opponent].socket, "OPPONENT KILL\n");
                         } else {
